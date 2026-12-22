@@ -64,7 +64,8 @@ like the recipe: the image, the vLLM version, the GPU and every argument
 [The published variant's](../recipes/serving/qwen4-35b-a3b-nvfp4-langfix-mtp-nvfp4.toml) is a start.
 
 **The summary.** Write in `recipes/summary/my-variant.md` what a reader gains from the variant: the card
-opens with it. Claim only what you have checked.
+opens with it. Claim only what you have checked. Its first
+lines may name the task, languages and tags by which the Hub finds the model.
 
 Commit both, and put a release tag (`vX.Y.Z`) on that commit. Run the suites from the clone at that tag:
 the card is a draft if a result was measured from a commit without one.

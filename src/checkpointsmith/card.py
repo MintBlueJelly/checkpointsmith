@@ -15,7 +15,7 @@ from pathlib import Path
 
 from checkpointsmith import __version__, measurements, serving
 from checkpointsmith import recipe as recipes
-from checkpointsmith.errors import Failure
+from checkpointsmith.errors import Failure, MalformedInput
 from checkpointsmith.measurements import Measurements
 from checkpointsmith.recipe import Recipe, Step
 from checkpointsmith.serving import Serving
@@ -140,17 +140,28 @@ def hub(repo: str) -> str:
     return f"[{repo}](https://huggingface.co/{repo})"
 
 
-def front_matter(recipe: Recipe) -> list[str]:
+def front_matter(recipe: Recipe, metadata: str) -> list[str]:
     lines = ["---", "license: apache-2.0", "base_model:"]
     lines += [f"- {source.repo}" for source in recipe.sources.values()]
-    return [*lines, "base_model_relation: merge", "---", ""]
+    return [*lines, "base_model_relation: merge", *metadata.splitlines(), "---", ""]
+
+
+def written(text: str) -> tuple[str, str]:
+    """The Hub metadata and the words of a recipe's summary text; the metadata stands between two lines `---`."""
+    if not text.startswith("---\n"):
+        return "", text.strip()
+    metadata, found, words = text.removeprefix("---\n").partition("\n---\n")
+    keys = set(re.findall(r"(?m)^(\w+):", metadata))
+    if not found or not keys <= {"language", "pipeline_tag", "tags"}:
+        raise MalformedInput("summary: its metadata may hold language, pipeline_tag and tags, and ends with a line ---")
+    return metadata, words.strip()
 
 
 def summary_beside(recipe: Path) -> Path:
     return recipe.parent / "summary" / f"{recipe.stem}.md"
 
 
-def summary(recipe: Recipe, words: str | None, glance: list[str]) -> list[str]:
+def summary(recipe: Recipe, words: str, glance: list[str]) -> list[str]:
     """Why a reader should care, in the words written for the recipe, then a few results. What was changed is under
     Changes; a recipe without a text of its own only names its sources."""
     sources = " and ".join(hub(source.repo) for source in recipe.sources.values())
@@ -315,6 +326,17 @@ def serving_section(example: Serving) -> list[str]:
         example.command(),
         "```",
         "",
+        "Then ask it something. `enable_thinking` switches the model's thinking off; leave the line out to keep it on:",
+        "",
+        "```sh",
+        "curl http://localhost:<port>/v1/chat/completions -H 'Content-Type: application/json' -d '{",
+        '  "model": "<model>",',
+        '  "messages": [{"role": "user", "content": "Explain speculative decoding in three sentences."}],',
+        '  "chat_template_kwargs": {"enable_thinking": false},',
+        '  "max_tokens": 300',
+        "}'",
+        "```",
+        "",
     ]
 
 
@@ -338,6 +360,8 @@ def limits(recipe: Recipe, example: Serving, made: Measurements) -> list[str]:
             lines.append(f"- The experts of `{step.params['layer']}` carry quantization error{most}.")
     lines += [
         f"- Only vLLM {example.vllm} was tested.",
+        "- No bias or safety evaluation was done. The checkpoint inherits what its base model learned: it can be "
+        "wrong, and it can repeat biases of its training data. Check it for your use.",
         f"- The serving example's capacity values are sized for {example.gpu}.",
     ]
     if any(step.op == "merge_lora" for step in recipe.steps):
@@ -377,13 +401,12 @@ def license_section(recipe: Recipe, built: Version, mtp: bool) -> list[str]:
     ]
 
 
-def render(
-    recipe: Recipe, recipe_file: str, built: Version, example: Serving, made: Measurements, words: str | None
-) -> str:
+def render(recipe: Recipe, recipe_file: str, built: Version, example: Serving, made: Measurements, text: str) -> str:
     reasons = draft_reasons(made, built)
+    metadata, words = written(text)
     lines = [
         *([f"> **Draft, not for publication:** {'; '.join(reasons)}.", ""] if reasons else []),
-        *front_matter(recipe),
+        *front_matter(recipe, metadata),
         *summary(recipe, words, measurements.glance(made, example.mtp_level())),
         *serving_section(example),
         "## Changes",
@@ -406,7 +429,7 @@ def make(path: Path, directories: Iterable[Path]) -> tuple[str, list[str]]:
         raise Failure("the recipe is not locked, so the card could name no output file's sha256")
     beside, text = serving.beside(path), summary_beside(path)
     example = serving.load(beside)
-    words = text.read_text(encoding="utf-8").strip() if text.is_file() else None
-    built = version([path, beside, *([text] if words is not None else [])])
+    words = text.read_text(encoding="utf-8") if text.is_file() else ""
+    built = version([path, beside, *([text] if words else [])])
     made = measurements.collect(recipe, path.parent, directories, example.vllm)
     return render(recipe, f"recipes/{path.name}", built, example, made, words), draft_reasons(made, built)

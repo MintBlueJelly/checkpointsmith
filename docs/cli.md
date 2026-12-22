@@ -154,7 +154,8 @@ to `--out`. It is made from:
   bytes were measured.
 - **The [serving example](#the-serving-example)** beside the recipe.
 - **The summary,** `summary/<recipe name>.md` in the recipe's folder: the Markdown that opens the card,
-  below its title. Without one, the card only names the recipe's sources there.
+  below its title. It may start with `pipeline_tag`, `language` and `tags` between two lines `---`, which
+  go into the card's metadata. Without one, the card only names the recipe's sources there.
 
 From each tool's files and each record the card takes only the fields ADR-0012 lists, so no URL, path,
 served model name, prompt or generated text reaches it. Its intervals are resampled 10,000 times, which

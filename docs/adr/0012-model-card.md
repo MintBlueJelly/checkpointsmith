@@ -54,7 +54,8 @@ quantized checkpoints and merges a LoRA exactly. From a clone, the package repor
 `card <recipe> --results DIR … --out README.md` assembles the card in Python.
 
 - **Front matter:** `license: apache-2.0`; `base_model` lists the recipe's model sources;
-  `base_model_relation: merge`.
+  `base_model_relation: merge`; and the task, languages and tags by which the Hub finds a model, as the
+  summary text names them. No `library_name`: loading it with Transformers is not tested.
 - **Sections, in reading order,** for a reader who decides in the first screen whether to go on, and
   who would not find the changes and the limits behind the tables:
   1. The recipe's `name` (the Hub repository name, [ADR-0005](0005-recipes-and-cli.md)), a summary, a
@@ -65,12 +66,12 @@ quantized checkpoints and merges a LoRA exactly. From a clone, the package repor
      before anything is measured, so none is picked for looking good: five lm-eval tasks, one BFCL
      category and the line-level rate in German and Japanese against each parent, and acceptance
      length and single-request speed at the serving example's MTP level against recipe (b).
-  2. Serving: the tested example from the serving file.
+  2. Serving: the tested example from the serving file, and a request to try it with.
   3. Changes, one line per step.
   4. Known limits: what was not measured; that the drafter's precision changes speed, not answers;
      the tested vLLM build; that the serving example is sized for one GPU with nothing else on it;
      what the language-confusion benchmark cannot see; that no table isolates the LoRA; the
-     MMLU-Pro subset; that the checkpoint carries its base's tokenizer and processor code, which
+     MMLU-Pro subset; that no bias or safety evaluation was done; that the checkpoint carries its base's tokenizer and processor code, which
      `--trust-remote-code` runs.
   5. Measurements. First, which bytes were measured: the published variant's Hub revision, with the
      statement that the card was added after it and that every checkpoint file is the same, with the

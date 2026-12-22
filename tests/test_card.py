@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from support import (
     COMPARISON_NAME,
     NVIDIA,
@@ -22,7 +23,7 @@ from support import (
     put_results,
 )
 
-from checkpointsmith import card, cli, recipe, serving
+from checkpointsmith import card, cli, measurements, recipe, serving
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHED = "qwen4-35b-a3b-nvfp4-langfix-mtp-nvfp4.toml"
@@ -89,16 +90,36 @@ def test_has_every_section_in_reading_order(plain: str) -> None:
 
 def test_front_matter_lists_the_recipes_sources_as_merge_parents(plain: str) -> None:
     front = plain.split("---\n")[1]
-    assert [line[2:] for line in front.splitlines() if line.startswith("- ")] == [
+    assert yaml.safe_load(front)["base_model"] == [
         source.repo for source in recipe.load(ROOT / "recipes" / PUBLISHED).sources.values()
     ]
     assert "license: apache-2.0\n" in front
     assert "base_model_relation: merge\n" in front
 
 
+def test_the_front_matter_holds_the_metadata_written_for_the_recipe(plain: str) -> None:
+    front = yaml.safe_load(plain.split("---\n")[1])
+    assert front["pipeline_tag"] == "image-text-to-text" and front["license"] == "apache-2.0"
+    assert {"nvfp4", "vllm", "speculative-decoding"} <= set(front["tags"])
+    # the languages the card reports, and the rest of what the LoRA covers
+    assert set(front["language"]) == {*measurements.LANGUAGES, "multilingual"}
+
+
+@pytest.mark.parametrize("text", ["---\nlicense: mit\n---\nWords", "---\ntags:\n- a\nWords"])
+def test_refuses_other_or_unfinished_metadata(text: str) -> None:
+    with pytest.raises(card.MalformedInput, match="its metadata may hold"):
+        card.written(text)
+
+
+def test_the_example_request_is_valid_json(plain: str) -> None:
+    body = section(plain, "Serving with vLLM").split(" -d '", 1)[1].split("'\n```", 1)[0]
+    assert set(json.loads(body)) == {"model", "messages", "chat_template_kwargs", "max_tokens"}
+
+
 def test_the_summary_is_the_text_written_for_the_recipe(plain: str) -> None:
     text = plain.split(f"\n# {PUBLISHED_NAME}\n")[1].split("\n## ")[0]
-    words = card.summary_beside(ROOT / "recipes" / PUBLISHED).read_text().strip()
+    metadata, words = card.written(card.summary_beside(ROOT / "recipes" / PUBLISHED).read_text())
+    assert "pipeline_tag" in metadata and not words.startswith("---")
     assert text.startswith(f"\n{words}\n")
     assert "It is not an official release of any of its sources." in text
 
@@ -314,6 +335,7 @@ def test_the_known_limits_name_what_the_record_lists(plain: str) -> None:
         "sized for one NVIDIA RTX PRO 4500 Blackwell, 32 GB, with nothing else on it",
         "does not see stray Chinese characters",
         "No table below isolates the LoRA",
+        "No bias or safety evaluation was done.",
         "MMLU-Pro is a subset: the first 100 questions of each of its 2 subjects.",
         "`tokenization_qwen4.py`), which `--trust-remote-code` runs",
     ):
