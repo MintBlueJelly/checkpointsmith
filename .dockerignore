@@ -1,0 +1,11 @@
+*
+!CHANGELOG.md
+!LICENSE
+!NOTICE
+!pyproject.toml
+!recipes/*.toml
+!requirements.txt
+!src/checkpointsmith/**
+!tests/fixtures/hub/**
+!tests/fixtures/recipe.toml
+**/__pycache__

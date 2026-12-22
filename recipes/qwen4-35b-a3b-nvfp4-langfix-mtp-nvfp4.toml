@@ -1,0 +1,180 @@
+# The published variant, recipe (a) of docs/REQUIREMENTS.md C-5: the sources and steps of
+# recipes/qwen4-35b-a3b-nvfp4-langfix.toml, then the MTP layer's 256 routed experts split per expert
+# and quantized to NVFP4 weight-only with searched block scales, gate and up of an expert sharing one
+# weight_scale_2 (ADR-0009). The build refuses when the experts' mean error breaks C-5's bound.
+format = 1
+name = "Qwen4-35B-A3B-NVFP4-LangFix-MTP-NVFP4"
+
+# Carried: the base's 31 model files, without its README.md and its eval/, scripts/ and docker/
+# folders (ADR-0006).
+[sources.base]
+repo = "sambit9238/Qwen4-35B-A3B-NVFP4"
+revision = "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+carry = true
+
+[sources.base.files]
+".gitattributes" = "fe6f32eef5d644ef121dbbff655f77f606f0ddc696529b369541a363826061a0"
+"LICENSE" = "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+"README-tokenizer.md" = "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75"
+"config.json" = "1b816bf2cf520d7c2f60718857c4aa1590c102e348d5bdaf740c5e7e174d932c"
+"configuration.json" = "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa"
+"encoding_qwen4.py" = "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+"generation_config.json" = "41ada76e72a046d97b8fd01dce882fc74e896f47d505de86865208b051c2fa44"
+"hf_quant_config.json" = "6741ccd907ba8a1254a4177ea2561d5a389423a80f8432dc5012f6e598b33101"
+"model-00001-of-00007.safetensors" = "e161fc942858d5ecbfb226cc51403225d974d63e52ee9b4ef6c20b809faa083b"
+"model-00002-of-00007.safetensors" = "d05c513eaeedae1f86d79eb7b104cad18d00ba1275c3fbc48c388b25cf1fb55a"
+"model-00003-of-00007.safetensors" = "c43609f4db6e85784b2bf78010839e1a4ddf54e99e58f5d713685d14952f9d0b"
+"model-00004-of-00007.safetensors" = "e7c312e46959ebac740e2dddd56c85c85fab7764918c4bad8ff8fa08cbe910bc"
+"model-00005-of-00007.safetensors" = "b702aebec749d373ef516dd051574cf540da48a27d139545866cecd5e876a942"
+"model-00006-of-00007.safetensors" = "b88e4e6b17442ea75daf62d7745cb190f3aa30e13e348782edeaa3f12140f64e"
+"model-00007-of-00007.safetensors" = "8b726beb705ddb3326277dc46fc95ad64d39c38a1f1ab66d323991edddbca28b"
+"model.safetensors.index.json" = "0efdb682f2ddd299650f3518f18725e738d12f83fdab64a282558fe611bf5c97"
+"preprocessor_config.json" = "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b"
+"processing_qwen4.py" = "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8"
+"processor_config.json" = "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af"
+"qwen4_detector.py" = "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05"
+"recipe.yaml" = "432e6a37488b27ffcbe1b2e7fbc4d86c054e4021c93035e2207e9c5df36e5c91"
+"recipe_calibration_kv_fp8_cast.yaml" = "517705294cc3c771b390effb66869fc04a6044bf822bbedbf259d99cdc70964a"
+"tiktoken.model" = "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+"tokenization_qwen4.py" = "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+"tokenizer-compat/chat_template.jinja" = "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+"tokenizer-compat/merges.txt" = "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+"tokenizer-compat/tokenizer.json" = "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+"tokenizer-compat/tokenizer_config.json" = "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+"tokenizer-compat/vocab.json" = "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+"tokenizer_config.json" = "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+"video_preprocessor_config.json" = "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"
+
+# Only the index and the three shards that hold a grafted tensor.
+[sources.donor]
+repo = "nvidia/Qwen4-35B-A3B-NVFP4"
+revision = "00b1f612ea8c24739c2fc38d010d92ce54349e22"
+
+[sources.donor.files]
+"model-00002-of-00004.safetensors" = "861eff72c0a56f389155d972b44a24337f25bff458db29ab03739c0a418c2d27"
+"model-00003-of-00004.safetensors" = "b5ae34bb832c9dce29e84f21fff93959dbf67bb6e5c7e595cecbca303c625a7e"
+"model-00004-of-00004.safetensors" = "0fb81e2c2937cf96bd6a0a45b764cd842b9db8c413aeb9cacd5d773e724a8b33"
+"model.safetensors.index.json" = "9e6f00c4c192b22d7afefff639fd8cbe6d55d4f8d7585aad53f8759778c01b52"
+
+[sources.lora]
+repo = "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA"
+revision = "b34eb577a3a488f593a992c8f7a2f82cbf940a67"
+
+[sources.lora.files]
+"peft/adapter_config.json" = "aa79c150693c7b0d4fa69472814c90bf78683917240e6b8702ce205b285f8544"
+"peft/adapter_model.safetensors" = "44c9f9d63173599aee0dc6cde6e71a9063450079a50f1046540afb52ec2b6ba7"
+
+# NVIDIA's routed experts: 40 layers, 256 experts, 3 projections, 4 NVFP4 tensors each.
+[[steps]]
+op = "graft"
+into = "base"
+donor = "donor"
+pattern = 'model\.language_model\.layers\.\d+\.mlp\.experts\.\d+\..*'
+count = 122880
+
+# The MTP layer: Qwen's tensors as NVIDIA's checkpoint carries them, each checked against
+# Qwen's sha256 (ADR-0007).
+[[steps]]
+op = "graft"
+into = "base"
+donor = "donor"
+pattern = 'mtp\..*'
+count = 31
+origin = { repo = "Qwen/Qwen4-35B-A3B", revision = "c93e56b88723044caa5fb44d752795e41f7a0cc8" }
+
+[steps.sha256]
+"mtp.fc_embedding.weight" = "568a654732d80f4de43c0b8bc6de7e09172f204edf6be9b818f9e073914db036"
+"mtp.fc_hidden.weight" = "d9f589995e5eba5bd834334a6c41546e6582fe8f71a942528ddcda5f1d7e240e"
+"mtp.hyper_connection_mixer.hc_norm.weight" = "7fe76e763722551197a07994ae8552c912034550d07b01b9b8edbc259bb797cc"
+"mtp.hyper_connection_mixer.input_mix_weight_down.weight" = "898077b1da50ec6ce16d54395767b3768beaa807c55d206b02883c242aca9612"
+"mtp.hyper_connection_mixer.input_mix_weight_up.weight" = "9ba21fb29d27f4aacc5dc3f442968f4c6672d7088a9d606319ff9568ffc230b2"
+"mtp.layers.0.attn_hyper_connection.block_inject_weight.weight" = "a0f3d461ed630bec495e6c6c899c3cd78ace97d3a6d1264a2abd8fcf2b4890d7"
+"mtp.layers.0.attn_hyper_connection.hc_norm.weight" = "336fba48c08dda383938bb3a878a288bd5d0f8b138b8273a8c223ef168d2a3ab"
+"mtp.layers.0.attn_hyper_connection.input_mix_weight_down.weight" = "0fdb944192c862a9ab56e62ebddb6ad12da795322b6e27b68ff2b98bc47f9c43"
+"mtp.layers.0.attn_hyper_connection.input_mix_weight_up.weight" = "9b9f446f00d2c16dfe80e4919f8b2d4c8968c3ef6eebdbfe0c7a539ce9c98fe2"
+"mtp.layers.0.mlp.experts.down_proj" = "e58f7a94610a185b546bb14b39f7a49b581ee741c79b1431741497f68fecf5b2"
+"mtp.layers.0.mlp.experts.gate_up_proj" = "8ccb949cc60ecac36b928e4ea4efd20d6fe5fd19e1ca2cfc01c14af2ef522ae7"
+"mtp.layers.0.mlp.gate.weight" = "c9365d750b39777d11926b113d34ce68d758189814a0a9537df9cd62158b12cd"
+"mtp.layers.0.mlp.shared_expert.down_proj.weight" = "41e071e14f7464d1c4a19948722f8cd31456ef41c3f1f5457bcead5b8fac5e1e"
+"mtp.layers.0.mlp.shared_expert.gate_proj.weight" = "43b5d46de6d04c37b94e62b8a327cf7cdeea69ed7104837ece24c55e04e7621a"
+"mtp.layers.0.mlp.shared_expert.up_proj.weight" = "ca785076d6ba11d0f4f1e2df0058dad53349a99d8f5bcca2c4dfbda9987512e2"
+"mtp.layers.0.mlp.shared_expert_gate.weight" = "bc5a6ad5344a6e14be3446949ee8d7e2dc02faedb819f5c013660d0fd0a80f73"
+"mtp.layers.0.mlp_hyper_connection.block_inject_weight.weight" = "83312096d21b8755327833969d150310de9a85c22c49a338d1253c2a80debd6a"
+"mtp.layers.0.mlp_hyper_connection.hc_norm.weight" = "4752d33e05fa5f8a183510636851fff1b06af81de4a235e24f3434bd6edbfd53"
+"mtp.layers.0.mlp_hyper_connection.input_mix_weight_down.weight" = "6780d4fc86fb626d1a17ee0f05a6a7af65bad397c7600e5a858acf22dcaa44ee"
+"mtp.layers.0.mlp_hyper_connection.input_mix_weight_up.weight" = "a013bc35e1cb5f465073b7c66e579a808b612186d6e0152a6653225180dbb076"
+"mtp.layers.0.self_attn.indexer.index_qk_proj.weight" = "f097baf304d8b70eaa45770a04665a719dfef8047cab88bf843360f2ecb6c867"
+"mtp.layers.0.self_attn.indexer.k_layernorm.weight" = "588c363f1acef0bd14e377b5d6b8867b3d499532b3977de3ddd05b2693067e51"
+"mtp.layers.0.self_attn.indexer.q_layernorm.weight" = "d487a011f3ade242d923f35826f8b71b82b59181cfdee7149f6398b1964c5b86"
+"mtp.layers.0.self_attn.k_norm.weight" = "789aff916950077da61a3dc0f25cb61473026870a4f8d8537aeb813b07b2bd9b"
+"mtp.layers.0.self_attn.k_proj.weight" = "1793e0a7fe34afeee576e3368cdf575ebdaf2c8dae6e39a1625d9183ce1daa35"
+"mtp.layers.0.self_attn.o_proj.weight" = "5a875408308e90a3321c7be1cbb63bf05d3ca2df6f36de2cd67233e1dfa27de6"
+"mtp.layers.0.self_attn.q_norm.weight" = "b635fe5bfdd3d16d0000888aaece244c85c022591632c75b1dd1f6b04dfe5499"
+"mtp.layers.0.self_attn.q_proj.weight" = "a889bfdf0209aecc1822ddbe85c4f1279f188cd2c67937ac2c48f90e9fb6b473"
+"mtp.layers.0.self_attn.v_proj.weight" = "e080919f317ad8bc419035854effdb687d758ec95253600d4f8346db5f1c24d1"
+"mtp.pre_fc_norm_embedding.weight" = "3ec9e57faf8f7a2a61e0f0e3a02f10ef7586d09f1b7e68a1c4a36e92825a36c5"
+"mtp.pre_fc_norm_hidden.weight" = "8c5018a0100ac3be3ed17fdc85597df9532d1e363aec845171fcd8bc8127f3e7"
+
+# The multilingual fix: an lm_head-only LoRA, rank 37, alpha 37 (ADR-0008).
+[[steps]]
+op = "merge_lora"
+into = "base"
+adapter = "lora"
+config = "peft/adapter_config.json"
+weights = "peft/adapter_model.safetensors"
+tensor = "lm_head.weight"
+dtype = "BF16"
+shape = [248320, 2048]
+rank = 37
+alpha = 37
+
+# The MTP experts: 256 experts x 3 projections x (weight, weight_scale, weight_scale_2), into a new
+# shard; C-5's bound: a searched mean of at most 8.2 %, at least 1 point below max scaling.
+[[steps]]
+op = "quantize_nvfp4"
+into = "base"
+gate_up = "mtp.layers.0.mlp.experts.gate_up_proj"
+gate_up_shape = [256, 1024, 2048]
+down = "mtp.layers.0.mlp.experts.down_proj"
+down_shape = [256, 2048, 512]
+fused_shard = "model-00007-of-00007.safetensors"
+layer = "mtp.layers.0.mlp.experts"
+shard = "model-mtp-nvfp4.safetensors"
+count = 2304
+scales = "searched"
+max_mean_error = 0.082
+min_margin = 0.01
+
+[outputs]
+".gitattributes" = "fe6f32eef5d644ef121dbbff655f77f606f0ddc696529b369541a363826061a0"
+LICENSE = "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+"README-tokenizer.md" = "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75"
+"config.json" = "b2577ccba122e231a7592596c4e2f03cac5466485f0726a3b40af126e2a42679"
+"configuration.json" = "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa"
+"encoding_qwen4.py" = "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+"generation_config.json" = "41ada76e72a046d97b8fd01dce882fc74e896f47d505de86865208b051c2fa44"
+"hf_quant_config.json" = "c1509137809bd4c5774713b3b088bf57e9de8ead2e3b15e8162f4aa2fd28ec0b"
+"model-00001-of-00007.safetensors" = "b5b1de98773fc7bda9ef8fb83a00cded90b2b1beb3418d84e6bd08ebd2e48e96"
+"model-00002-of-00007.safetensors" = "13879df1224c7df8d0509b509d3338d6a2a82b66197ca03ec74dc9d441ac35a8"
+"model-00003-of-00007.safetensors" = "cb3a956563612c01355e7bf2195cb3afc2ffad4bc7ec9b863d4c4c76af79650f"
+"model-00004-of-00007.safetensors" = "e7c312e46959ebac740e2dddd56c85c85fab7764918c4bad8ff8fa08cbe910bc"
+"model-00005-of-00007.safetensors" = "b702aebec749d373ef516dd051574cf540da48a27d139545866cecd5e876a942"
+"model-00006-of-00007.safetensors" = "b88e4e6b17442ea75daf62d7745cb190f3aa30e13e348782edeaa3f12140f64e"
+"model-00007-of-00007.safetensors" = "9b30ec852b29f1f8a6dba5d529fd9ecd0dfc94d6cb1e7d2b88119ea7871af720"
+"model-mtp-nvfp4.safetensors" = "215adae6ac96e6100db4147321fdea1482d38a6bc0985be19c5ac8a8c09d6a42"
+"model.safetensors.index.json" = "42a57c80f5c2ee85d2b1c57a0393b7a51982f767100ff548d5dfa66956025d75"
+"preprocessor_config.json" = "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b"
+"processing_qwen4.py" = "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8"
+"processor_config.json" = "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af"
+"qwen4_detector.py" = "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05"
+"recipe.yaml" = "432e6a37488b27ffcbe1b2e7fbc4d86c054e4021c93035e2207e9c5df36e5c91"
+"recipe_calibration_kv_fp8_cast.yaml" = "517705294cc3c771b390effb66869fc04a6044bf822bbedbf259d99cdc70964a"
+"tiktoken.model" = "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+"tokenization_qwen4.py" = "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+"tokenizer-compat/chat_template.jinja" = "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+"tokenizer-compat/merges.txt" = "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+"tokenizer-compat/tokenizer.json" = "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+"tokenizer-compat/tokenizer_config.json" = "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+"tokenizer-compat/vocab.json" = "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+"tokenizer_config.json" = "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+"video_preprocessor_config.json" = "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"

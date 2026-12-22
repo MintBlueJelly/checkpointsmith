@@ -1,0 +1,41 @@
+name: CI
+
+# The public mirror's checks (docs/adr/0014-contributions-and-mirror.md): what a pull request there
+# sees. It has no secret, so its publication screen knows only the generic patterns; the private
+# list is applied on the forge, where every change lands. The forge runs .gitea/workflows/ alone.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the screen reads every commit message
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
+          version: "0.14.0"
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Publication screen, generic patterns only
+        run: uv run python scripts/publication_screen.py --generic-only

@@ -1,0 +1,41 @@
+# Release pull requests from Conventional Commits (CONTRIBUTING.md § Commits).
+
+[defaults]
+commit_message_template = "chore(main): release {{ semver }}"
+pr_title_template = "chore(main): release {{ semver }}"
+
+# The types that release; every other one releases nothing and stays out of the changelog.
+[defaults.versioning.named_parsers]
+breaking.title = "⚠ BREAKING CHANGES"
+feature.title = "Features"
+fix.title = "Bug Fixes"
+performance.title = "Performance Improvements"
+revert.title = "Reverts"
+refactor.skip = true
+documentation.skip = true
+style.skip = true
+test.skip = true
+chore.skip = true
+ci.skip = true
+miscellaneous.skip = true
+
+# No links: the forge's URLs would name the host the repository lives on. New notes go on top of
+# CHANGELOG.md, so the file has no title of its own, and the image reads its version from the first
+# heading (checkpointsmith.dockerfile).
+[defaults.changelog]
+body = """
+## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% for group, group_commits in commits | filter(attribute="merge_commit", value=false) | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+
+{% for commit in group_commits -%}
+* {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.title }} ({{ commit.short_id }})
+{% endfor -%}
+{% endfor %}
+"""
+
+# No release_type: pyproject.toml's version stays 0.0.0, and the tag is the version.
+[[package]]
+name = "checkpointsmith"
+path = "."
+tag_prefix = "v"

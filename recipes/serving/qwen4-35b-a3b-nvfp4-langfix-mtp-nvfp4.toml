@@ -1,0 +1,32 @@
+# The tested serving example of the published variant (docs/adr/0012-model-card.md): the image, every
+# argument after `vllm serve <model>` but the port and the served name, and the GPU they were tested on.
+# The capacity values are sized for that GPU. This is the one place in the repository for tuned values
+# (docs/REQUIREMENTS.md C-9); the model card shows them, and every evaluation
+# run serves with them, but for `evaluation_args`.
+image = "docker.io/vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286"
+vllm = "0.1.dev26393+gf247de72b"
+gpu = "one NVIDIA RTX PRO 4500 Blackwell, 32 GB, with nothing else on it"
+args = [
+  "--trust-remote-code",
+  "--kv-cache-memory=5589000000",
+  "--max-model-len=693248",
+  "--max-num-seqs=16",
+  "--max-num-batched-tokens=4096",
+  "--scheduling-policy=priority",
+  "--enable-prefix-caching",
+  "--kv-cache-dtype=nvfp4",
+  "--attention-config.indexer_kv_dtype=fp8",
+  "--mamba-ssm-cache-dtype=bfloat16",
+  '--speculative-config={"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}',
+  '--engram-config={"disk_offload":true}',
+  '--mm-processor-kwargs={"size":{"longest_edge":8388608,"shortest_edge":65536}}',
+  "--enable-auto-tool-choice",
+  "--tool-call-parser=qwen4",
+  "--reasoning-parser=qwen4",
+]
+# In place of the arguments above with the same flag, in every evaluation run: the other checkpoints'
+# weights take up to 2.3 GiB more, and this leaves the largest as much free memory as `args` leaves the variant.
+evaluation_args = [
+  "--kv-cache-memory=3110000000",
+  "--max-model-len=393216",
+]

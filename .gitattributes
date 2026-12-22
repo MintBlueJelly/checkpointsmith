@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# fixtures are byte ranges with pinned sha256: never convert their line endings
+tests/fixtures/** -text

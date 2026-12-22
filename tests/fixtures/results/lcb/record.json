@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "suite": "lcb",
+  "tool": {
+    "language-confusion": "0cfdbb4a64502648938c456b2fa9689968f22298",
+    "fasttext": "0.9.3",
+    "fugashi": "1.3.2",
+    "jieba": "0.42.1",
+    "numpy": "1.26.4",
+    "unidic": "1.1.0"
+  },
+  "settings": {
+    "files": {
+      "test_sets.zip": "3425337489fa65ff15d977e981e9748c86ce8e88ef0f4457ecdb4a65d8702712",
+      "compute_metrics.py": "eac723cdb483fbb3bfaa7eb1caf79f59006fbcb8e45491170bb9d9937e1e6998",
+      "words": "1ec8230beef2a7c955742b089fc3cea2833866cf5482bf018d7c4124eef104bd",
+      "lid.176.bin": "7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e",
+      "unidic-3.1.0.zip": "638718c4c63625ab300de4c92c67925d54c0e9e3830009eaa992f29819d59c43"
+    },
+    "packages_as_of": "2026-12-22",
+    "sampling": {
+      "max_tokens": 100,
+      "seed": 1234,
+      "temperature": 0.3,
+      "top_p": 0.75
+    },
+    "thinking": {
+      "enable_thinking": false
+    }
+  },
+  "limit": null,
+  "model": {
+    "id": "sambit9238/Qwen4-35B-A3B-NVFP4",
+    "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+  },
+  "server": "0.1.dev1+gabcdef0",
+  "checkpointsmith": "v0.1.1"
+}

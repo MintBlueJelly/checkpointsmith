@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "suite": "lm_eval",
+  "tool": {
+    "lm-eval": "0.4.13",
+    "transformers": "5.27.1"
+  },
+  "settings": {
+    "datasets": {
+      "allenai/ai2_arc": "210d026faf9955653af8916fad021475a3f00453",
+      "allenai/winogrande": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
+      "cais/mmlu": "c30699e8356da336a370243923dbaf21066bb9fe",
+      "facebook/belebele": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+      "google/IFEval": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+      "Idavidrein/gpqa": "83022cefff930aea54f654c0b282e74b9eeda5c6",
+      "juletxara/mgsm": "b2f13d426afe3be8d69a7e739b36724db8b66bbc",
+      "openai/gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+      "Rowan/hellaswag": "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+      "TIGER-Lab/MMLU-Pro": "b189ec765aa7ed75c8acfea42df31fdae71f97be"
+    },
+    "groups": {
+      "loglikelihood": {
+        "chat": false,
+        "limit": null,
+        "sampling": {},
+        "tasks": [
+          "mmlu",
+          "arc_challenge",
+          "hellaswag",
+          "winogrande",
+          "belebele_deu_Latn"
+        ],
+        "thinking": null
+      },
+      "chat": {
+        "chat": true,
+        "limit": null,
+        "sampling": {
+          "max_gen_toks": 1280,
+          "temperature": 0
+        },
+        "tasks": [
+          "gsm8k",
+          "ifeval",
+          "mgsm_native_cot_de"
+        ],
+        "thinking": {
+          "enable_thinking": false
+        }
+      },
+      "gpqa": {
+        "chat": true,
+        "limit": null,
+        "sampling": {
+          "do_sample": true,
+          "max_gen_toks": 16384,
+          "temperature": 0.6,
+          "top_p": 0.95,
+          "until": "<|im_end|>"
+        },
+        "tasks": [
+          "gpqa_diamond_cot_zeroshot"
+        ],
+        "thinking": {
+          "reasoning_effort": "high"
+        }
+      },
+      "mmlu_pro": {
+        "chat": true,
+        "limit": 100,
+        "sampling": {
+          "do_sample": true,
+          "max_gen_toks": 16384,
+          "temperature": 0.6,
+          "top_p": 0.95,
+          "until": "<|im_end|>"
+        },
+        "tasks": [
+          "mmlu_pro"
+        ],
+        "thinking": {
+          "reasoning_effort": "high"
+        }
+      }
+    },
+    "packages_as_of": "2026-12-22",
+    "seeds": "0,1234,1234,1234",
+    "tokenizer": {
+      "repo": "sambit9238/Qwen4-35B-A3B-NVFP4",
+      "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+    }
+  },
+  "limit": null,
+  "model": {
+    "id": "sambit9238/Qwen4-35B-A3B-NVFP4",
+    "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+  },
+  "server": "0.1.dev1+gabcdef0",
+  "checkpointsmith": "v0.1.1"
+}

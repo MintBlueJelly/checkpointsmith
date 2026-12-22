@@ -1,0 +1,27 @@
+{
+  "duration": 4.0,
+  "completed": 3,
+  "failed": 0,
+  "total_output_tokens": 338,
+  "output_throughput": 84.5,
+  "output_lens": [
+    111,
+    56,
+    171
+  ],
+  "latencies": [
+    4.0,
+    3.5,
+    3.9
+  ],
+  "spec_decode_acceptance_rate": 57.526881720430104,
+  "spec_decode_acceptance_length": 2.725806451612903,
+  "spec_decode_num_drafts": 124,
+  "spec_decode_draft_tokens": 372,
+  "spec_decode_accepted_tokens": 214,
+  "spec_decode_per_position_acceptance_rates": [
+    0.8064516129032258,
+    0.5645161290322581,
+    0.3548387096774194
+  ]
+}

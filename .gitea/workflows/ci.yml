@@ -1,0 +1,405 @@
+name: CI
+
+# Every push to main and every pull request to it is linted, tested and screened for environment
+# details (docs/REQUIREMENTS.md C-9). Pull requests also build the image, stage it in the forge's
+# registry and run the test recipe in it under the runtime contract (R-22). On main, Releasaurus
+# keeps a release pull request open; merging it tags vX.Y.Z, and only then is the tagged commit's
+# image staged under a candidate tag, smoke-tested the same way, and tagged X.Y.Z (R-23). The image
+# stays in the forge's private registry: no public copy, no signature (ADR-0013). The mirror jobs
+# push main and each release's tag to GitHub, screened again (ADR-0014, R-39).
+#
+# A release tag made by hand on main's newest commit releases like Releasaurus's own: it starts no
+# run, and a dispatch on main finds it in the job `tag`. A tag that is on the mirror or a version
+# tag of the image is never moved, and a second whole run on a tagged commit builds another digest,
+# which `version` refuses: repeat only the failed jobs.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    # What the image must hold, for the in-image checks below: the recipes and the test recipe with
+    # its hub cache as hashes over their listings, and the version its changelog names.
+    outputs:
+      recipes: ${{ steps.expected.outputs.recipes }}
+      test-recipe: ${{ steps.expected.outputs.test-recipe }}
+      version: ${{ steps.expected.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the screen reads every commit message
+          persist-credentials: false
+
+      # named by its full URL, so it resolves whichever default actions host the forge has
+      - uses: https://github.com/astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          # The image's uv (checkpointsmith.dockerfile); Renovate moves both together (renovate.json).
+          # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
+          version: "0.14.0"
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      # The test recipe's build is C-1's cross-host comparison; this names the CPU it ran on
+      - name: CPU vendor and family
+        run: grep -m2 -E '^(vendor_id|cpu family)' /proc/cpuinfo
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Publication screen
+        env:
+          PUBLICATION_SCREEN_PATTERNS: ${{ secrets.PUBLICATION_SCREEN_PATTERNS }}
+        run: uv run python scripts/publication_screen.py
+
+      - name: requirements.txt matches uv.lock
+        run: |
+          scripts/export_requirements.sh
+          git diff --exit-code requirements.txt
+
+      - id: expected
+        name: What the image must hold
+        run: |
+          recipes=$(cd recipes && sha256sum -- *.toml | sha256sum | cut -d' ' -f1)
+          test_recipe=$(cd tests/fixtures && find recipe.toml hub -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          version=$(sed -n '1s/^## \([0-9][0-9A-Za-z.-]*\) .*/\1/p' CHANGELOG.md)
+          printf 'recipes=%s\ntest-recipe=%s\nversion=%s\n' "$recipes" "$test_recipe" "${version:-0.0.0}" >>"$GITHUB_OUTPUT"
+
+  # Pull requests: the image as a release builds it, staged under the tag 0.0.0-ci.pr<number>, so
+  # the smoke runner can pull it. The tag is the pull request's own: when a tag moves, the registry
+  # drops the image it named, and with it the one another pull request's image-test is about to pull.
+  # Staging pushes to the forge's registry, so this job runs on the release runner and holds its
+  # credentials, a risk ADR-0013 accepts.
+  image:
+    if: github.event_name == 'pull_request'
+    runs-on: release
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.stage.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: stage
+        uses: ./.gitea/actions/stage-image
+        with:
+          tag: 0.0.0-ci.pr${{ github.event.pull_request.number }}
+          version: 0.0.0-ci
+
+  # The runtime contract (R-22). The smoke runner starts services as a cluster runs a workload: a
+  # read-only root with no /tmp mount, the image's own user, no capabilities. It refuses volumes
+  # and container options, so the build's output volume is the pod's /dev/shm, which the service
+  # and this job share, and the service points HOME and TMPDIR there in place of /work. The test
+  # recipe is locked, so the build exits 0, and renames its output into place, only when every file
+  # matches its hash. The job runs in the same image and checks the rest; the services' logs follow
+  # at the end of the job. The read-only root is the runner's doing, so a second service, the probe,
+  # makes it visible: it keeps the image's TMPDIR, /work/.tmp, and moves only HOME to /dev/shm. On a
+  # read-only root it creates HOME and stops at TMPDIR with exit 3; on a writable one it goes on and
+  # writes its build's lock file next to HOME.
+  image-test:
+    needs: [check, image]
+    runs-on: smoke
+    permissions: {}
+    container:
+      image: ${{ needs.image.outputs.image }}
+    services:
+      build:
+        image: ${{ needs.image.outputs.image }}
+        env:
+          HOME: /dev/shm/work/.home
+          TMPDIR: /dev/shm/work/.tmp
+        cmd:
+          - build
+          - /usr/share/checkpointsmith/test/recipe.toml
+          - /dev/shm/work/test
+          - --cache
+          - /usr/share/checkpointsmith/test/hub
+          - --offline
+      probe:
+        image: ${{ needs.image.outputs.image }}
+        env:
+          HOME: /dev/shm/probe/.home
+        cmd:
+          - build
+          - /usr/share/checkpointsmith/test/recipe.toml
+          - /dev/shm/probe/test
+          - --cache
+          - /usr/share/checkpointsmith/test/hub
+          - --offline
+    steps:
+      - name: The test recipe built on the read-only root, and the image's contents
+        env:
+          RECIPES: ${{ needs.check.outputs.recipes }}
+          TEST_RECIPE: ${{ needs.check.outputs.test-recipe }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -eu
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$(id -u):$(id -g)" = "1000:1000" ] || fail "the image runs as $(id -u):$(id -g), not 1000:1000"
+          [ "$(checkpointsmith --version)" = "checkpointsmith $VERSION" ] || fail "--version prints $(checkpointsmith --version), not $VERSION"
+          got=$(cd /usr/share/checkpointsmith/recipes && sha256sum -- * | sha256sum | cut -d' ' -f1)
+          [ "$got" = "$RECIPES" ] || fail "/usr/share/checkpointsmith/recipes differs from recipes/"
+          [ -z "$(find / -xdev -path '*/recipes/serving*' -print 2>/dev/null)" ] || fail "the image carries a serving example"
+          got=$(cd /usr/share/checkpointsmith/test && find recipe.toml hub -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$got" = "$TEST_RECIPE" ] || fail "/usr/share/checkpointsmith/test differs from tests/fixtures"
+          out=/dev/shm/work/test
+          for _ in $(seq 60); do [ -d "$out" ] && break; sleep 2; done
+          [ -d "$out" ] || fail "the build wrote no $out; the service's log is at the end of the job"
+          [ -z "$(find /dev/shm/work \( ! -user 1000 -o ! -group 1000 \) -print)" ] || fail "the build wrote files as another user or group than 1000:1000"
+          ls -lan /dev/shm/work "$out"
+          checkpointsmith verify /usr/share/checkpointsmith/test/recipe.toml "$out"
+          probe=/dev/shm/probe
+          for _ in $(seq 30); do [ -d "$probe/.home" ] && break; sleep 2; done
+          [ -d "$probe/.home" ] || fail "the probe service never started; its log is at the end of the job"
+          sleep 5
+          [ "$(ls -A "$probe")" = ".home" ] || fail "the probe built with the image's own TMPDIR, so the service's root is writable"
+
+  # Tags a merged release pull request, then opens or updates the next one. The Releasaurus image has
+  # no git, so the tag job below reads the result.
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: release
+    container:
+      image: docker.io/rgonnella/releasaurus:v1.4.2-alpine
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - name: Tag a merged release pull request, then update the open one
+        run: |
+          RELEASAURUS_GITEA_TOKEN=$(cat /run/secrets/release/forge/token)
+          export RELEASAURUS_GITEA_TOKEN
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          releasaurus release --forge gitea --repo "$repo"
+          releasaurus release-pr --forge gitea --repo "$repo"
+
+  # A push that merged a release pull request now carries its tag; anything else carries none, and
+  # the jobs below are skipped.
+  tag:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+      sha: ${{ steps.tag.outputs.sha }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: |
+          tag=$(curl -fsS -H "Authorization: token $TOKEN" \
+            "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/tags?limit=50" |
+            jq -r --arg sha "$GITHUB_SHA" \
+              '[.[] | select(.commit.sha == $sha and (.name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))][0].name // empty')
+          if [ -n "$tag" ]; then
+            printf 'created=true\nversion=%s\nsha=%s\n' "${tag#v}" "$GITHUB_SHA" >>"$GITHUB_OUTPUT"
+            echo "released $tag"
+          else
+            echo "created=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  # Builds the tagged commit and stages it under the candidate tag X.Y.Z-candidate. Its version label
+  # already states X.Y.Z, since the version tag below names these same bytes, not a rebuild.
+  stage:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    runs-on: release
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.stage.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.tag.outputs.sha }}
+          persist-credentials: false
+
+      - id: stage
+        uses: ./.gitea/actions/stage-image
+        with:
+          tag: ${{ needs.tag.outputs.version }}-candidate
+          version: ${{ needs.tag.outputs.version }}
+
+  # The staged candidate under the runtime contract, as image-test runs it for a pull request; its
+  # --version must print the tag's version.
+  smoke:
+    needs: [check, tag, stage]
+    runs-on: smoke
+    permissions: {}
+    container:
+      image: ${{ needs.stage.outputs.image }}
+    services:
+      build:
+        image: ${{ needs.stage.outputs.image }}
+        env:
+          HOME: /dev/shm/work/.home
+          TMPDIR: /dev/shm/work/.tmp
+        cmd:
+          - build
+          - /usr/share/checkpointsmith/test/recipe.toml
+          - /dev/shm/work/test
+          - --cache
+          - /usr/share/checkpointsmith/test/hub
+          - --offline
+      probe:
+        image: ${{ needs.stage.outputs.image }}
+        env:
+          HOME: /dev/shm/probe/.home
+        cmd:
+          - build
+          - /usr/share/checkpointsmith/test/recipe.toml
+          - /dev/shm/probe/test
+          - --cache
+          - /usr/share/checkpointsmith/test/hub
+          - --offline
+    steps:
+      - name: The test recipe built on the read-only root, and the image's contents
+        env:
+          RECIPES: ${{ needs.check.outputs.recipes }}
+          TEST_RECIPE: ${{ needs.check.outputs.test-recipe }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          set -eu
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$(id -u):$(id -g)" = "1000:1000" ] || fail "the image runs as $(id -u):$(id -g), not 1000:1000"
+          [ "$(checkpointsmith --version)" = "checkpointsmith $VERSION" ] || fail "--version prints $(checkpointsmith --version), not $VERSION"
+          got=$(cd /usr/share/checkpointsmith/recipes && sha256sum -- * | sha256sum | cut -d' ' -f1)
+          [ "$got" = "$RECIPES" ] || fail "/usr/share/checkpointsmith/recipes differs from recipes/"
+          [ -z "$(find / -xdev -path '*/recipes/serving*' -print 2>/dev/null)" ] || fail "the image carries a serving example"
+          got=$(cd /usr/share/checkpointsmith/test && find recipe.toml hub -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$got" = "$TEST_RECIPE" ] || fail "/usr/share/checkpointsmith/test differs from tests/fixtures"
+          out=/dev/shm/work/test
+          for _ in $(seq 60); do [ -d "$out" ] && break; sleep 2; done
+          [ -d "$out" ] || fail "the build wrote no $out; the service's log is at the end of the job"
+          [ -z "$(find /dev/shm/work \( ! -user 1000 -o ! -group 1000 \) -print)" ] || fail "the build wrote files as another user or group than 1000:1000"
+          ls -lan /dev/shm/work "$out"
+          checkpointsmith verify /usr/share/checkpointsmith/test/recipe.toml "$out"
+          probe=/dev/shm/probe
+          for _ in $(seq 30); do [ -d "$probe/.home" ] && break; sleep 2; done
+          [ -d "$probe/.home" ] || fail "the probe service never started; its log is at the end of the job"
+          sleep 5
+          [ "$(ls -A "$probe")" = ".home" ] || fail "the probe built with the image's own TMPDIR, so the service's root is writable"
+
+  # Only a candidate that passed the smoke test gets its version tag, X.Y.Z, on the same digest. An
+  # existing X.Y.Z on another digest is never moved.
+  version:
+    needs: [tag, stage, smoke]
+    runs-on: release
+    permissions: {}
+    concurrency:
+      group: image
+      cancel-in-progress: false
+    steps:
+      - name: Tag the smoke-tested digest with its version
+        env:
+          IMAGE: ${{ needs.stage.outputs.image }}
+          REGISTRIES: /run/secrets/release/registries
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          host=${GITHUB_SERVER_URL#*://}
+          host=${host%%/*}
+          # docker login would need a daemon; buildx reads the credentials from the config file
+          creds=$REGISTRIES/$host
+          [ -s "$creds/username" ] && [ -s "$creds/password" ] || { echo "::error::no registry credentials for the forge"; exit 1; }
+          mkdir -p "$HOME/.docker"
+          umask 077
+          auth=$(printf '%s:%s' "$(cat "$creds/username")" "$(cat "$creds/password")" | base64 -w0)
+          jq -n --arg host "$host" --arg auth "$auth" '{auths: {($host): {auth: $auth}}}' >"$HOME/.docker/config.json"
+          [[ "$IMAGE" == *@sha256:* ]] || { echo "::error::the staged image is no reference by digest: ${IMAGE}"; exit 1; }
+          digest=${IMAGE#*@}
+          target="${IMAGE%@*}:$VERSION"
+          # Only a tag the registry reports as not found is created: any other failure to read it, a
+          # timeout or a registry error, stops the job, so an existing X.Y.Z is never moved.
+          err=$(mktemp)
+          if manifest=$(docker buildx imagetools inspect "$target" --format '{{json .Manifest}}' 2>"$err"); then
+            existing=$(jq -r .digest <<<"$manifest")
+            [ "$existing" = "$digest" ] || { echo "::error::${target} exists on ${existing}, not ${digest}"; exit 1; }
+            echo "${target} already names ${digest}"
+            exit 0
+          fi
+          grep -q ': not found' "$err" || { cat "$err" >&2; echo "::error::cannot tell whether ${target} exists"; exit 1; }
+          docker buildx imagetools create --tag "$target" "$IMAGE"
+          got=$(docker buildx imagetools inspect "$target" --format '{{json .Manifest}}' | jq -r .digest)
+          [ "$got" = "$digest" ] || { echo "::error::${target} has ${got}, not ${digest}"; exit 1; }
+          echo "${target} names ${digest}"
+
+  # Feeds the public mirror's main with the commit this run checked (scripts/mirror.sh). Skipped
+  # until the repository variable MIRROR_ROOT names the public history's one root commit. The need's
+  # result is asked for by name, so that nothing but its success ever starts the job.
+  mirror:
+    needs: check
+    if: needs.check.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MIRROR_ROOT != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    concurrency:
+      group: mirror
+      cancel-in-progress: false
+    env:
+      NAME: main
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the whole history of the commit is screened and pushed
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: One public root, and a history that passes the screen
+        env:
+          MIRROR_ROOT: ${{ vars.MIRROR_ROOT }}
+          PUBLICATION_SCREEN_PATTERNS: ${{ secrets.PUBLICATION_SCREEN_PATTERNS }}
+        run: scripts/mirror.sh check "$SHA"
+
+      - name: Push to the mirror
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+        run: scripts/mirror.sh push "$SHA" "$NAME"
+
+  # The release's tag follows once the image has passed its smoke test and carries its version tag. In
+  # no concurrency group: a newer job waiting there would replace this one, and the tag would not follow.
+  mirror-tag:
+    needs: [tag, version]
+    if: needs.version.result == 'success' && vars.MIRROR_ROOT != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      NAME: v${{ needs.tag.outputs.version }}
+      SHA: ${{ needs.tag.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the whole history of the commit is screened and pushed
+          persist-credentials: false
+          ref: ${{ needs.tag.outputs.sha }}
+
+      - name: One public root, and a history that passes the screen
+        env:
+          MIRROR_ROOT: ${{ vars.MIRROR_ROOT }}
+          PUBLICATION_SCREEN_PATTERNS: ${{ secrets.PUBLICATION_SCREEN_PATTERNS }}
+        run: scripts/mirror.sh check "$SHA"
+
+      - name: Push the tag to the mirror
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+        run: scripts/mirror.sh push "$SHA" "$NAME"

@@ -1,0 +1,60 @@
+{
+  "versions": {
+    "arc_challenge": 1.0,
+    "belebele_deu_Latn": 0.0,
+    "hellaswag": 1.0,
+    "mmlu_anatomy": 1.0,
+    "mmlu_astronomy": 1.0,
+    "winogrande": 1.0
+  },
+  "n-shot": {
+    "arc_challenge": 0,
+    "belebele_deu_Latn": 0,
+    "hellaswag": 0,
+    "mmlu_anatomy": 0,
+    "mmlu_astronomy": 0,
+    "winogrande": 0
+  },
+  "n-samples": {
+    "arc_challenge": {
+      "original": 3,
+      "effective": 3
+    },
+    "belebele_deu_Latn": {
+      "original": 3,
+      "effective": 3
+    },
+    "hellaswag": {
+      "original": 4,
+      "effective": 4
+    },
+    "mmlu_anatomy": {
+      "original": 2,
+      "effective": 2
+    },
+    "mmlu_astronomy": {
+      "original": 3,
+      "effective": 3
+    },
+    "winogrande": {
+      "original": 2,
+      "effective": 2
+    }
+  },
+  "task_hashes": {
+    "arc_challenge": "0000000000000000000000000000000000000000000000000000000000000001",
+    "belebele_deu_Latn": "0000000000000000000000000000000000000000000000000000000000000002",
+    "hellaswag": "0000000000000000000000000000000000000000000000000000000000000003",
+    "mmlu_anatomy": "0000000000000000000000000000000000000000000000000000000000000004",
+    "mmlu_astronomy": "0000000000000000000000000000000000000000000000000000000000000005",
+    "winogrande": "0000000000000000000000000000000000000000000000000000000000000006"
+  },
+  "config": {
+    "random_seed": 0,
+    "numpy_seed": 1234,
+    "torch_seed": 1234,
+    "fewshot_seed": 1234
+  },
+  "lm_eval_version": "0.4.13",
+  "transformers_version": "5.27.1"
+}

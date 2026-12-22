@@ -1,0 +1,25 @@
+{
+  "versions": {
+    "gpqa_diamond_cot_zeroshot": 2.2
+  },
+  "n-shot": {
+    "gpqa_diamond_cot_zeroshot": 0
+  },
+  "n-samples": {
+    "gpqa_diamond_cot_zeroshot": {
+      "original": 2,
+      "effective": 2
+    }
+  },
+  "task_hashes": {
+    "gpqa_diamond_cot_zeroshot": "000000000000000000000000000000000000000000000000000000000000000a"
+  },
+  "config": {
+    "random_seed": 0,
+    "numpy_seed": 1234,
+    "torch_seed": 1234,
+    "fewshot_seed": 1234
+  },
+  "lm_eval_version": "0.4.13",
+  "transformers_version": "5.27.1"
+}

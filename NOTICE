@@ -1,0 +1,15 @@
+checkpointsmith
+Copyright 2026 Christian Fürst
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+Weight sources
+
+The recipes in recipes/ build from these checkpoints on the Hugging Face Hub, and the fixtures in
+tests/fixtures/ hold small parts of them. Each is licensed under the Apache License, Version 2.0.
+
+- LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA
+- nvidia/Qwen4-35B-A3B-NVFP4
+- Qwen/Qwen4-35B-A3B (the origin of the MTP tensors that the recipes take from
+  nvidia/Qwen4-35B-A3B-NVFP4, and of the BF16 weights in the quantizer's fixture)
+- sambit9238/Qwen4-35B-A3B-NVFP4

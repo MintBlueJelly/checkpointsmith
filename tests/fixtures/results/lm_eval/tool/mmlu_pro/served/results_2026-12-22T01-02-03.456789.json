@@ -1,0 +1,32 @@
+{
+  "versions": {
+    "mmlu_pro_law": 3.1,
+    "mmlu_pro_math": 3.1
+  },
+  "n-shot": {
+    "mmlu_pro_law": 0,
+    "mmlu_pro_math": 0
+  },
+  "n-samples": {
+    "mmlu_pro_law": {
+      "original": 2,
+      "effective": 2
+    },
+    "mmlu_pro_math": {
+      "original": 2,
+      "effective": 2
+    }
+  },
+  "task_hashes": {
+    "mmlu_pro_law": "000000000000000000000000000000000000000000000000000000000000000b",
+    "mmlu_pro_math": "000000000000000000000000000000000000000000000000000000000000000c"
+  },
+  "config": {
+    "random_seed": 0,
+    "numpy_seed": 1234,
+    "torch_seed": 1234,
+    "fewshot_seed": 1234
+  },
+  "lm_eval_version": "0.4.13",
+  "transformers_version": "5.27.1"
+}

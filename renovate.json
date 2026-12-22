@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>MintBlueJelly/renovate-runner"],
+  "customManagers": [
+    {
+      "description": "setup-uv's version input in CI, which no built-in manager reads",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.(gitea|github)/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+version: \"(?<currentValue>[^\"]+)\""]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One uv for CI and the image: the Dockerfile's uv stage, setup-uv's version and the uv_build backend move in one pull request, since the image builds the wheel with uv's own backend offline",
+      "matchDepNames": ["ghcr.io/astral-sh/uv", "uv_build"],
+      "groupName": "uv"
+    },
+    {
+      "description": "One Python for the image's build and runtime stages",
+      "matchDepNames": ["docker.io/library/python"],
+      "groupName": "python"
+    },
+    {
+      "description": "The image runs Python 3.12 (pyproject.toml's requires-python); a newer minor is a change of its own. A regular expression, because a range such as <3.13 matches no tag with a suffix (3.12.17-slim)",
+      "matchDepNames": ["docker.io/library/python"],
+      "allowedVersions": "/^3\\.12\\./"
+    },
+    {
+      "description": "requires-python and .python-version follow the image's Python, not Python releases",
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "requirements.txt is exported from uv.lock (CONTRIBUTING.md § Check); CI refuses it out of step",
+      "matchManagers": ["pip_requirements"],
+      "enabled": false
+    }
+  ]
+}

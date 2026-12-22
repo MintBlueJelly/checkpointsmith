@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+# Local-only files (deployment-specific notes, prompts): never committed
+*.nocommit
+*.nocommit.*

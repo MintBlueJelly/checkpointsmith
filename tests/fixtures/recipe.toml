@@ -1,0 +1,70 @@
+# The test recipe: the steps of recipes/qwen4-35b-a3b-nvfp4-langfix.toml on the fixtures of
+# scripts/fetch_fixtures.py, 64 lm_head rows and their LoRA rows with a few synthetic tensors. It
+# builds offline from the hub cache beside it, and its locked outputs are C-1's cross-host comparison
+# (tests/test_fixtures.py):
+#   checkpointsmith build tests/fixtures/recipe.toml OUT --cache tests/fixtures/hub --offline
+format = 1
+name = "checkpointsmith-test"
+
+[sources.base]
+repo = "checkpointsmith-fixtures/base"
+revision = "1111111111111111111111111111111111111111"
+carry = true
+
+[sources.base.files]
+"config.json" = "5fb08efafdb45eeee00bdbb7b637e826b3a61c610bdf4305807bb03bd20be9c8"
+"model-00001-of-00002.safetensors" = "582c95b1ce4110d6674943a5749f55380f9509708d8e28a1b00da91625a62fdc"
+"model-00002-of-00002.safetensors" = "9e86a8984ba175f5ca070d4e015376e48cf8e89db9b73f98a416f6e5fa404894"
+"model.safetensors.index.json" = "2a41ecaf4ff53ec6791e981c6cae25a8039118b272f5df99880a591c52f2528d"
+
+[sources.donor]
+repo = "checkpointsmith-fixtures/donor"
+revision = "2222222222222222222222222222222222222222"
+
+[sources.donor.files]
+"model-00001-of-00002.safetensors" = "e567ad89b2ff338ae5a1075caa8e793708550791fecd372c135c93d25674d7b1"
+"model.safetensors.index.json" = "65c22d7f4e7fba17ef3bf2bc32c73324db6e6a630d3ee43da1f6ac944d695313"
+
+[sources.lora]
+repo = "checkpointsmith-fixtures/adapter"
+revision = "3333333333333333333333333333333333333333"
+
+[sources.lora.files]
+"peft/adapter_config.json" = "aa79c150693c7b0d4fa69472814c90bf78683917240e6b8702ce205b285f8544"
+"peft/adapter_model.safetensors" = "b444fbc3a7e94d058f53bb13945704994b7fefe899831ab94067454dfc8cf8dd"
+
+[[steps]]
+op = "graft"
+into = "base"
+donor = "donor"
+pattern = 'model\.language_model\.layers\.\d+\.mlp\.experts\.\d+\..*'
+count = 2
+
+[[steps]]
+op = "graft"
+into = "base"
+donor = "donor"
+pattern = 'mtp\..*'
+count = 1
+origin = { repo = "checkpointsmith-fixtures/origin", revision = "4444444444444444444444444444444444444444" }
+
+[steps.sha256]
+"mtp.fc.weight" = "f1081365d6eeb40a24471c395533845d90a26e1602fc5940710a6708a63269c5"
+
+[[steps]]
+op = "merge_lora"
+into = "base"
+adapter = "lora"
+config = "peft/adapter_config.json"
+weights = "peft/adapter_model.safetensors"
+tensor = "lm_head.weight"
+dtype = "BF16"
+shape = [64, 2048]
+rank = 37
+alpha = 37
+
+[outputs]
+"config.json" = "5fb08efafdb45eeee00bdbb7b637e826b3a61c610bdf4305807bb03bd20be9c8"
+"model-00001-of-00002.safetensors" = "a45e23068b0caba8bd5871e3fecda807bf0770b6a99106688fddf32ceb602e4c"
+"model-00002-of-00002.safetensors" = "6834b886f2b5693b399622f2af0284c82e3346f86806543f7f05d89b13fb9a63"
+"model.safetensors.index.json" = "2a41ecaf4ff53ec6791e981c6cae25a8039118b272f5df99880a591c52f2528d"

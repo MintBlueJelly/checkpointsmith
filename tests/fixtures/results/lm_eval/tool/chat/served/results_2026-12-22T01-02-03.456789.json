@@ -1,0 +1,39 @@
+{
+  "versions": {
+    "gsm8k": 3.0,
+    "ifeval": 4.0,
+    "mgsm_native_cot_de": 4.0
+  },
+  "n-shot": {
+    "gsm8k": 5,
+    "ifeval": 0,
+    "mgsm_native_cot_de": 0
+  },
+  "n-samples": {
+    "gsm8k": {
+      "original": 3,
+      "effective": 3
+    },
+    "ifeval": {
+      "original": 2,
+      "effective": 2
+    },
+    "mgsm_native_cot_de": {
+      "original": 2,
+      "effective": 2
+    }
+  },
+  "task_hashes": {
+    "gsm8k": "0000000000000000000000000000000000000000000000000000000000000007",
+    "ifeval": "0000000000000000000000000000000000000000000000000000000000000008",
+    "mgsm_native_cot_de": "0000000000000000000000000000000000000000000000000000000000000009"
+  },
+  "config": {
+    "random_seed": 0,
+    "numpy_seed": 1234,
+    "torch_seed": 1234,
+    "fewshot_seed": 1234
+  },
+  "lm_eval_version": "0.4.13",
+  "transformers_version": "5.27.1"
+}

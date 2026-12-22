@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "suite": "mtp",
+  "tool": {
+    "vllm": "0.1.dev1+gabcdef0"
+  },
+  "settings": {
+    "concurrency": [
+      1,
+      16
+    ],
+    "level": 3,
+    "max_tokens": 256,
+    "prompts": {
+      "mt-bench": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+      "mt-bench-german": "fa64e1e773778f9dd85f420d69edcb2e34ded353f83b468f2883d5544b12382e"
+    },
+    "sampled": false,
+    "sampling": {
+      "temperature": 0
+    },
+    "thinking": {
+      "enable_thinking": false
+    },
+    "tokenizer": {
+      "repo": "sambit9238/Qwen4-35B-A3B-NVFP4",
+      "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+    },
+    "warm_up_requests": 1
+  },
+  "limit": null,
+  "model": {
+    "id": "sambit9238/Qwen4-35B-A3B-NVFP4",
+    "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+  },
+  "server": "0.1.dev1+gabcdef0",
+  "checkpointsmith": "v0.1.1"
+}

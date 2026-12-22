@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "suite": "bfcl",
+  "tool": {
+    "bfcl-eval": "2026.3.23",
+    "soundfile": "0.14.0"
+  },
+  "settings": {
+    "categories": [
+      "irrelevance",
+      "live_irrelevance",
+      "live_multiple",
+      "live_parallel",
+      "live_parallel_multiple",
+      "live_relevance",
+      "live_simple",
+      "multi_turn_base",
+      "multi_turn_long_context",
+      "multi_turn_miss_func",
+      "multi_turn_miss_param",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "simple_java",
+      "simple_javascript",
+      "simple_python"
+    ],
+    "packages_as_of": "2026-12-22",
+    "regenerations": 3,
+    "sampling": {
+      "max_tokens": 4096,
+      "seed": 1234,
+      "temperature": 0
+    },
+    "thinking": {
+      "enable_thinking": false
+    }
+  },
+  "limit": null,
+  "model": {
+    "id": "sambit9238/Qwen4-35B-A3B-NVFP4",
+    "revision": "04880905661d6feb572acc6b9d1c1f5e7d882e2f"
+  },
+  "server": "0.1.dev1+gabcdef0",
+  "checkpointsmith": "v0.1.1",
+  "generation_errors": {
+    "irrelevance": [
+      "irrelevance_7"
+    ]
+  }
+}

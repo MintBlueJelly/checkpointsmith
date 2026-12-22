@@ -1,0 +1,8 @@
+{
+  "weight_map": {
+    "model.language_model.embed_tokens.weight": "model-00002-of-00002.safetensors",
+    "model.language_model.layers.0.mlp.experts.0.down_proj.weight": "model-00001-of-00002.safetensors",
+    "model.language_model.layers.0.mlp.experts.1.down_proj.weight": "model-00001-of-00002.safetensors",
+    "mtp.fc.weight": "model-00001-of-00002.safetensors"
+  }
+}

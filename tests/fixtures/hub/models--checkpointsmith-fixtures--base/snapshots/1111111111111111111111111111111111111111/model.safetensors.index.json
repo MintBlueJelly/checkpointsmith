@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "total_size": 262288
+  },
+  "weight_map": {
+    "lm_head.weight": "model-00001-of-00002.safetensors",
+    "model.language_model.layers.0.mlp.experts.0.down_proj.weight": "model-00002-of-00002.safetensors",
+    "model.language_model.layers.0.mlp.experts.1.down_proj.weight": "model-00002-of-00002.safetensors",
+    "model.language_model.layers.0.self_attn.q_proj.weight": "model-00002-of-00002.safetensors",
+    "model.language_model.norm.weight": "model-00001-of-00002.safetensors",
+    "mtp.fc.weight": "model-00002-of-00002.safetensors"
+  }
+}

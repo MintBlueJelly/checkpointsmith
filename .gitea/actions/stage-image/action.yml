@@ -1,0 +1,85 @@
+name: Stage the image
+description: >-
+  Builds checkpointsmith.dockerfile for linux/amd64 with an SBOM on the BuildKit daemon that
+  BUILDKIT_HOST names and pushes it to the forge's own registry under a staging tag. The tag says
+  what the build is waiting for; the labels name the version it is built as and the forge
+  repository, which is where the image stays (docs/adr/0013-image-and-release.md). The caller
+  checks out the commit first.
+inputs:
+  tag:
+    description: The staging tag, 0.0.0-ci.pr<number> for a pull request or X.Y.Z-candidate for a release.
+    required: true
+  version:
+    description: The version the image's label states, X.Y.Z for a release.
+    required: true
+  credentials:
+    description: Directory with <host>/{username,password} for the forge's registry.
+    required: false
+    default: /run/secrets/release/registries
+outputs:
+  image:
+    description: The staged image by digest, the input of the in-image check and of the version tag.
+    value: ${{ steps.out.outputs.image }}
+runs:
+  using: composite
+  steps:
+    # Inputs reach the scripts as environment variables, never spliced into them. docker login would
+    # need a daemon; buildx reads the credentials from the config file.
+    - name: Check the inputs, name the staging image and log in to the forge's registry
+      id: ref
+      shell: bash
+      env:
+        CREDENTIALS: ${{ inputs.credentials }}
+        TAG: ${{ inputs.tag }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+        [[ "$TAG" =~ $semver ]] || { echo "::error::tag must be X.Y.Z-suffix: ${TAG}"; exit 1; }
+        [[ "$VERSION" =~ $semver ]] || { echo "::error::version must be X.Y.Z or X.Y.Z-suffix: ${VERSION}"; exit 1; }
+        [ -n "${BUILDKIT_HOST:-}" ] || { echo "::error::BUILDKIT_HOST names no BuildKit daemon"; exit 1; }
+        host=${GITHUB_SERVER_URL#*://}
+        host=${host%%/*}
+        creds=$CREDENTIALS/$host
+        [ -s "$creds/username" ] && [ -s "$creds/password" ] || { echo "::error::no registry credentials for the forge"; exit 1; }
+        mkdir -p "$HOME/.docker"
+        umask 077
+        auth=$(printf '%s:%s' "$(cat "$creds/username")" "$(cat "$creds/password")" | base64 -w0)
+        jq -n --arg host "$host" --arg auth "$auth" '{auths: {($host): {auth: $auth}}}' >"$HOME/.docker/config.json"
+        echo "ref=$host/${GITHUB_REPOSITORY_OWNER,,}/checkpointsmith:$TAG" >>"$GITHUB_OUTPUT"
+
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        driver: remote
+        endpoint: ${{ env.BUILDKIT_HOST }}
+
+    - name: Build and push the image
+      id: build
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      env:
+        BUILDX_GIT_INFO: "false"
+      with:
+        context: .
+        file: checkpointsmith.dockerfile
+        platforms: linux/amd64
+        sbom: true
+        provenance: false
+        push: true
+        tags: ${{ steps.ref.outputs.ref }}
+        labels: |
+          org.opencontainers.image.revision=${{ github.sha }}
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.title=checkpointsmith
+          org.opencontainers.image.version=${{ inputs.version }}
+
+    - name: The registry holds the built digest under the staging tag
+      id: out
+      shell: bash
+      env:
+        DIGEST: ${{ steps.build.outputs.digest }}
+        REF: ${{ steps.ref.outputs.ref }}
+      run: |
+        set -euo pipefail
+        got=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -r .digest)
+        [ "$got" = "$DIGEST" ] || { echo "::error::${REF} has ${got}, not ${DIGEST}"; exit 1; }
+        echo "image=${REF%:*}@${DIGEST}" >>"$GITHUB_OUTPUT"
