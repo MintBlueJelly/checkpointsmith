@@ -23,14 +23,14 @@ KEY = "-----BEGIN EXAMPLE KEY-----\nnot a key\n-----END EXAMPLE KEY-----"
 
 SSH = """#!/usr/bin/env bash
 echo "$*" >>"$SSH_LOG/calls"
-while getopts F:i:o: option; do
+while getopts F:i:o:p: option; do
   case $option in
     i) cat "$OPTARG" >"$SSH_LOG/key"; stat -c %a "$OPTARG" >"$SSH_LOG/mode" ;;
     o) case $OPTARG in UserKnownHostsFile=*) cat "${OPTARG#*=}" >"$SSH_LOG/known_hosts" ;; esac ;;
   esac
 done
 cd "$MIRROR_AT"
-eval "${@: -1}"
+eval "$(sed "s#'/#'#" <<<"${@: -1}")"
 """
 
 
@@ -182,7 +182,7 @@ def test_pushes_exactly_the_commit_to_main_with_the_key_and_the_pinned_host(forg
     assert (forge.log / "key").read_text() == KEY + "\n" and (forge.log / "mode").read_text() == "600\n"
     assert "not a key" not in result.stdout + result.stderr
     for call in (forge.log / "calls").read_text().splitlines():
-        assert "StrictHostKeyChecking=yes" in call and " git@github.com git-" in call
+        assert "StrictHostKeyChecking=yes" in call and " -p 443 git@ssh.github.com git-" in call
     # a temporary directory holds the key only while the script runs
     key = re.search(r"-i (\S+)", (forge.log / "calls").read_text())
     assert key and not Path(key[1]).parent.exists()
@@ -191,13 +191,13 @@ def test_pushes_exactly_the_commit_to_main_with_the_key_and_the_pinned_host(forg
 @pytest.mark.skipif(shutil.which("ssh", path=SYSTEM_PATH) is None, reason="no OpenSSH client here")
 def test_openssh_takes_the_options_and_the_host_key(forge: Forge) -> None:
     assert forge.run("push", forge.root, "main").returncode == 0
-    options = (forge.log / "calls").read_text().splitlines()[0].split(" git@github.com ")[0].split()
-    ssh = subprocess.run(["ssh", "-G", *options, "github.com"], capture_output=True, text=True, check=True).stdout
+    options = (forge.log / "calls").read_text().splitlines()[0].split(" git@ssh.github.com ")[0].split()
+    ssh = subprocess.run(["ssh", "-G", *options, "ssh.github.com"], capture_output=True, text=True, check=True).stdout
     assert "stricthostkeychecking true" in ssh and "identitiesonly yes" in ssh
     listed = ["ssh-keygen", "-lf", str(forge.log / "known_hosts")]
     fingerprint = subprocess.run(listed, capture_output=True, text=True, check=True).stdout
     # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
-    assert "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU github.com (ED25519)" in fingerprint
+    assert "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU [ssh.github.com]:443 (ED25519)" in fingerprint
 
 
 def test_ci_has_an_openssh_client_for_the_mirror() -> None:

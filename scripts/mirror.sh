@@ -16,9 +16,10 @@ set -euo pipefail
 # A push sends the objects themselves, so they are what is checked, whatever refs/replace/ holds in this clone
 export GIT_NO_REPLACE_OBJECTS=1
 cd "$(dirname "$0")/.."
-mirror=git@github.com:MintBlueJelly/checkpointsmith.git
+# GitHub's SSH on port 443: a CI runner may be let out on the web's ports only
+mirror=ssh://git@ssh.github.com:443/MintBlueJelly/checkpointsmith.git
 # https://api.github.com/meta lists it
-host_key='github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
+host_key='[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
 fail() { echo "::error::mirror: $*"; exit 1; }
 
 usage="usage: scripts/mirror.sh check SHA | push SHA main|vX.Y.Z"
