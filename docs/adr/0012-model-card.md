@@ -19,7 +19,8 @@ tokenizer's local path in `model_args`, bfcl-eval's error entries carry tracebac
 paths, and `vllm bench serve` records the served model id, which is a path when a server serves a
 directory. On the Hub, `base_model` may list several parents, and `base_model_relation` is one of
 `adapter`, `merge`, `quantized` and `finetune`; none covers a build that grafts tensors between
-quantized checkpoints and merges a LoRA exactly. From a clone, the package reports version 0.0.0.
+quantized checkpoints and merges a LoRA exactly. The Hub lists a model only under the `base_model`s its
+card names, by that relation, and does not follow them to their own base models. From a clone, the package reports version 0.0.0.
 
 ## Options considered
 
@@ -34,8 +35,10 @@ quantized checkpoints and merges a LoRA exactly. From a clone, the package repor
 - **The summary:** assembled from the recipe's steps, which says again what the changes say; or
   written for each recipe, which can say why the checkpoint is worth a reader's time, and whose
   claims a review has to check.
-- **Relation:** `merge` with every source as `base_model`; or `quantized` with Qwen as the only
-  parent, which hides the parents whose bytes the variant carries.
+- **Relation:** `merge` with every source as `base_model`, which keeps the variant out of the
+  quantized versions listed for Qwen's model, where a reader looks for one; `quantized` with Qwen as
+  the only parent, which leaves the sources to the card's text; or `quantized` with Qwen and every
+  source, which calls the variant a quantization of a LoRA and of checkpoints that are quantized already.
 - **The version on the card:** the package version, with `git describe` of the checkout when that
   is 0.0.0; or a version derived from the tags at install time (a build dependency, and a change to
   how the image and the release set it).
@@ -53,9 +56,10 @@ quantized checkpoints and merges a LoRA exactly. From a clone, the package repor
 
 `card <recipe> --results DIR … --out README.md` assembles the card in Python.
 
-- **Front matter:** `license: apache-2.0`; `base_model` lists the recipe's model sources;
-  `base_model_relation: merge`; and the task, languages and tags by which the Hub finds a model, as the
-  summary text names them. No `library_name`: loading it with Transformers is not tested.
+- **Front matter:** `license: apache-2.0`; and the base model, the relation to it, the task, languages
+  and tags by which the Hub finds a model, as the summary text names them. The published variant is
+  `quantized` from `Qwen/Qwen4-35B-A3B`; Changes and Provenance name every source. A summary that names
+  no base model leaves the recipe's model sources, as a `merge`. No `library_name`: loading it with Transformers is not tested.
 - **Sections, in reading order,** for a reader who decides in the first screen whether to go on, and
   who would not find the changes and the limits behind the tables:
   1. The recipe's `name` (the Hub repository name, [ADR-0005](0005-recipes-and-cli.md)), a summary, a
@@ -155,5 +159,6 @@ quantized checkpoints and merges a LoRA exactly. From a clone, the package repor
 - Wording changes are code changes, except for the summary, a text beside the recipe.
 - A tool's file format change surfaces as a refusal, not as a wrong card; a new tool version needs
   its allow-list checked.
-- The Hub shows the variant as a merge of all its sources.
+- The Hub lists the variant among the quantized versions of Qwen's model, and not under the
+  checkpoints and the LoRA it is built from.
 - Uploading the card is part of publication ([ADR-0015](0015-publication.md)).

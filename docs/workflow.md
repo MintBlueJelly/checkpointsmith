@@ -65,7 +65,9 @@ like the recipe: the image, the vLLM version, the GPU and every argument
 
 **The summary.** Write in `recipes/summary/my-variant.md` what a reader gains from the variant: the card
 opens with it. Claim only what you have checked. Its first
-lines may name the task, languages and tags by which the Hub finds the model.
+lines may name the base model and the relation to it, the task, languages and tags by which the Hub finds
+the model. The Hub lists a model as a quantized version of another only if its card names that one as
+`base_model` with `base_model_relation: quantized`.
 
 Commit both, and put a release tag (`vX.Y.Z`) on that commit. Run the suites from the clone at that tag:
 the card is a draft if a result was measured from a commit without one.

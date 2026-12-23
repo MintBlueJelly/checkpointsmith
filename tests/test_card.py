@@ -88,13 +88,19 @@ def test_has_every_section_in_reading_order(plain: str) -> None:
     ]
 
 
-def test_front_matter_lists_the_recipes_sources_as_merge_parents(plain: str) -> None:
+def test_front_matter_lists_the_published_variant_as_a_quantized_version_of_qwens_model(plain: str) -> None:
     front = plain.split("---\n")[1]
-    assert yaml.safe_load(front)["base_model"] == [
-        source.repo for source in recipe.load(ROOT / "recipes" / PUBLISHED).sources.values()
-    ]
-    assert "license: apache-2.0\n" in front
-    assert "base_model_relation: merge\n" in front
+    assert front.count("base_model:") == front.count("base_model_relation:") == 1
+    loaded = yaml.safe_load(front)
+    assert loaded["base_model"] == "Qwen/Qwen4-35B-A3B" and loaded["base_model_relation"] == "quantized"
+
+
+def test_front_matter_lists_the_sources_as_merge_parents_when_the_summary_names_no_base_model() -> None:
+    loaded = recipe.load(ROOT / "recipes" / PUBLISHED)
+    for metadata in ("", "pipeline_tag: text-generation"):
+        front = yaml.safe_load("\n".join(card.front_matter(loaded, metadata)).split("---\n")[1])
+        assert front["base_model"] == [source.repo for source in loaded.sources.values()]
+        assert front["base_model_relation"] == "merge" and front["license"] == "apache-2.0"
 
 
 def test_the_front_matter_holds_the_metadata_written_for_the_recipe(plain: str) -> None:
@@ -109,6 +115,12 @@ def test_the_front_matter_holds_the_metadata_written_for_the_recipe(plain: str) 
 def test_refuses_other_or_unfinished_metadata(text: str) -> None:
     with pytest.raises(card.MalformedInput, match="its metadata may hold"):
         card.written(text)
+
+
+@pytest.mark.parametrize("line", ["base_model: example/base", "base_model_relation: quantized"])
+def test_refuses_a_base_model_without_its_relation_and_the_reverse(line: str) -> None:
+    with pytest.raises(card.MalformedInput, match="together or neither"):
+        card.written(f"---\n{line}\n---\nWords")
 
 
 def test_the_example_request_is_valid_json(plain: str) -> None:

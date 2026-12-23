@@ -141,9 +141,16 @@ def hub(repo: str) -> str:
 
 
 def front_matter(recipe: Recipe, metadata: str) -> list[str]:
-    lines = ["---", "license: apache-2.0", "base_model:"]
-    lines += [f"- {source.repo}" for source in recipe.sources.values()]
-    return [*lines, "base_model_relation: merge", *metadata.splitlines(), "---", ""]
+    """The card's Hub metadata. A summary that names no base model leaves the recipe's sources, as a merge."""
+    lines = metadata.splitlines()
+    if "base_model" not in metadata_keys(metadata):
+        sources = [f"- {source.repo}" for source in recipe.sources.values()]
+        lines = ["base_model:", *sources, "base_model_relation: merge", *lines]
+    return ["---", "license: apache-2.0", *lines, "---", ""]
+
+
+def metadata_keys(metadata: str) -> set[str]:
+    return set(re.findall(r"(?m)^(\w+):", metadata))
 
 
 def written(text: str) -> tuple[str, str]:
@@ -151,9 +158,14 @@ def written(text: str) -> tuple[str, str]:
     if not text.startswith("---\n"):
         return "", text.strip()
     metadata, found, words = text.removeprefix("---\n").partition("\n---\n")
-    keys = set(re.findall(r"(?m)^(\w+):", metadata))
-    if not found or not keys <= {"language", "pipeline_tag", "tags"}:
-        raise MalformedInput("summary: its metadata may hold language, pipeline_tag and tags, and ends with a line ---")
+    keys, base = metadata_keys(metadata), {"base_model", "base_model_relation"}
+    if not found or not keys <= {"language", "pipeline_tag", "tags", *base}:
+        raise MalformedInput(
+            "summary: its metadata may hold base_model, base_model_relation, language, pipeline_tag and tags, "
+            "and ends with a line ---"
+        )
+    if len(keys & base) == 1:
+        raise MalformedInput("summary: its metadata holds base_model and base_model_relation together or neither")
     return metadata, words.strip()
 
 

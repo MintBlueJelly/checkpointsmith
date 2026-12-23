@@ -1,4 +1,6 @@
 ---
+base_model: Qwen/Qwen4-35B-A3B
+base_model_relation: quantized
 pipeline_tag: image-text-to-text
 language:
 - ar
