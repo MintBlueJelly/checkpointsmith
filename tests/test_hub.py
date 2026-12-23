@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
+from huggingface_hub import constants
+from huggingface_hub.utils._runtime import is_xet_available
 from support import BASE_REVISION, DONOR_REVISION, sha256
 
 from checkpointsmith import cli
@@ -194,3 +196,16 @@ def test_pin_fills_hashes_through_the_real_client(
     text = recipe.read_text()
     assert f'"config.json" = "{sha256(CONFIG)}"' in text
     assert f'"model.safetensors" = "{SHARD_SHA256}"' in text
+
+
+@pytest.mark.parametrize(("setting", "xet"), [(None, False), ("1", False), ("0", True)])
+def test_downloads_avoid_xet_and_its_memory_unless_the_caller_asks_for_it(
+    monkeypatch: pytest.MonkeyPatch, setting: str | None, xet: bool
+) -> None:
+    monkeypatch.setattr(constants, "HF_HUB_DISABLE_XET", setting == "1")  # as the library reads it when imported
+    if setting is None:
+        monkeypatch.delenv("HF_HUB_DISABLE_XET", raising=False)
+    else:
+        monkeypatch.setenv("HF_HUB_DISABLE_XET", setting)
+    HubClient()
+    assert is_xet_available() is xet

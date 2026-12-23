@@ -341,8 +341,10 @@ refused, as is a layer the configs already list. A value that is NaN or infinite
 
 checkpointsmith reads none of its own. `pin` and `build` reach the Hub through `huggingface_hub`,
 which reads its own variables, among them `HF_TOKEN` (a gated or private repository),
-`HF_ENDPOINT` and `HF_HUB_OFFLINE`. At start, these two commands create the directories `HOME` and
-`TMPDIR` name if they are missing, readable only by its user; if they cannot, they exit 3.
+`HF_ENDPOINT` and `HF_HUB_OFFLINE`. Files come over plain HTTP: the library's other way, `hf-xet`,
+holds gigabytes of a large file in memory. `HF_HUB_DISABLE_XET=0` turns it back on. At start, these
+two commands create the directories `HOME` and `TMPDIR` name if they are missing, readable only by
+its user; if they cannot, they exit 3.
 
 ## Image
 

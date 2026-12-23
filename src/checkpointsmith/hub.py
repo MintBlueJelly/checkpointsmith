@@ -6,6 +6,7 @@ library or the network below it is an environment error, whatever exception type
 """
 
 import hashlib
+import os
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, constants
 from huggingface_hub.errors import (
     EntryNotFoundError,
     GatedRepoError,
@@ -91,6 +92,9 @@ class HubClient:
 
     def __init__(self, endpoint: str | None = None) -> None:
         self.api = HfApi(endpoint=endpoint)
+        # hf-xet buffers gigabytes of a large file in memory, which would break the bound `build` keeps (C-3)
+        if "HF_HUB_DISABLE_XET" not in os.environ:
+            constants.HF_HUB_DISABLE_XET = True
         disable_progress_bars()  # a bar per file is noise on stderr; build logs each fetch as a line
 
     def files(self, repo: str, revision: str, paths: list[str]) -> dict[str, RemoteFile]:
