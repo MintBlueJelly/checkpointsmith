@@ -1,3 +1,9 @@
+## 1.1.3 (2026-12-23)
+
+### Bug Fixes
+
+* list the published variant as a quantized version of Qwen's model (341adca0)
+
 ## 1.1.2 (2026-12-23)
 
 ### Bug Fixes
