@@ -1,3 +1,9 @@
+## 1.1.1 (2026-12-23)
+
+### Bug Fixes
+
+* correct the model card's claims about Chinese and about other checkpoints (1fef3734)
+
 ## 1.1.0 (2026-12-22)
 
 ### Features
