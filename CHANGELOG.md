@@ -1,3 +1,9 @@
+## 1.1.2 (2026-12-23)
+
+### Bug Fixes
+
+* download over plain HTTP, so a build keeps its memory bound (2cd77d88)
+
 ## 1.1.1 (2026-12-23)
 
 ### Bug Fixes
